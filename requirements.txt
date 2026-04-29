@@ -1,0 +1,15 @@
+# LINE Bot SDK v3
+line-bot-sdk>=3.0.0
+
+# Web Framework + ASGI Server
+fastapi>=0.111.0
+uvicorn[standard]>=0.29.0
+
+# 環境變數管理
+python-dotenv>=1.0.0
+
+# Google Gemini AI
+google-genai>=1.0.0
+
+# 股票資料
+yfinance>=0.2.40
