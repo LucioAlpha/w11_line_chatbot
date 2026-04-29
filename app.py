@@ -42,7 +42,7 @@ app        = FastAPI(title="LINE Bot 智慧股票查詢聊天機器人")
 parser     = WebhookParser(LINE_CHANNEL_SECRET)
 line_cfg   = Configuration(access_token=LINE_CHANNEL_ACCESS_TOKEN)
 gemini     = genai.Client(api_key=GEMINI_API_KEY)
-MODEL      = "gemini-2.5-flash-preview-04-17"
+MODEL      = "gemini-2.5-flash"
 MAX_TURNS  = 10  # 每位使用者最多保留 10 輪對話
 
 # { user_id: [ {"role": "user"|"model", "parts": [{"text": "..."}]}, ... ] }
@@ -86,7 +86,7 @@ async def query_stock(symbol: str) -> str:
         arrow = "▲" if chg >= 0 else "▼"
         name  = info.get("longName") or info.get("shortName") or ticker_sym
         curr  = info.get("currency", "")
-        vol   = fi.day_volume or 0
+        vol   = getattr(fi, "last_volume", None) or getattr(fi, "day_volume", None) or 0
 
         return (
             f"📈 {name}（{ticker_sym}）\n"
@@ -110,17 +110,21 @@ async def chat_with_gemini(user_id: str, user_text: str) -> str:
         hist.pop(0)
         hist.pop(0)
 
-    try:
-        response = await gemini.aio.models.generate_content(
-            model=MODEL,
-            contents=hist,
-            config=types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT),
-        )
-        ai_text = response.text
-    except Exception as e:
-        logger.error("Gemini error: %s", e)
-        hist.pop()  # 移除剛加入的使用者訊息，避免汙染歷史
-        return "⚠️ 抱歉，AI 服務暫時無法使用，請稍後再試。"
+    for attempt in range(2):  # 最多重試一次（應對 503 暫時性錯誤）
+        try:
+            response = await gemini.aio.models.generate_content(
+                model=MODEL,
+                contents=hist,
+                config=types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT),
+            )
+            ai_text = response.text
+            break
+        except Exception as e:
+            logger.error("Gemini error (attempt %d): %s", attempt + 1, e)
+            if attempt == 1:  # 兩次都失敗
+                hist.pop()  # 移除剛加入的使用者訊息，避免汙染歷史
+                return "⚠️ 抱歉，AI 服務暫時無法使用，請稍後再試。"
+            await asyncio.sleep(1)  # 等 1 秒後重試
 
     hist.append({"role": "model", "parts": [{"text": ai_text}]})
     return ai_text

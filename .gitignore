@@ -1,1 +1,7 @@
-.env.example
+venv/
+.env
+*.pyc
+__pycache__/
+docs/*.md
+.git
+.gitignore
