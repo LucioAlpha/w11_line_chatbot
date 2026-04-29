@@ -50,29 +50,23 @@
 ## 專案結構
 
 ```
-w11_line_chatbot/
-├── .agent/
+your-repo/
+├── .agents/
 │   └── skills/
 │       ├── prd/SKILL.md
-│       ├── linebot-dev/SKILL.md
-│       ├── architecture/SKILL.md
-│       ├── implement/SKILL.md
+│       ├── linebot-implement/SKILL.md
 │       └── commit/SKILL.md
-├── data/                    # SQLite 資料庫目錄（自動建立，不 commit）
-│   └── bot.db
 ├── docs/
-│   └── architecture.md
+│   └── PRD.md
 ├── screenshots/
 │   └── chat.png
-├── app.py                   # FastAPI 主程式（Webhook + 指令處理 + AI 對話）
-├── database.py              # SQLite 資料層（使用者、互動紀錄、追蹤清單）
+├── app.py
 ├── requirements.txt
-├── .env_example             # 環境變數範本（可 commit）
-├── .env                     # 實際環境變數（不可 commit）
+├── .env.example
 └── README.md
 ```
 
-> `.env` 和 `data/` 目錄已加入 `.gitignore`，不會被 commit
+> `.env` 和 `users.db` 不要 commit（加入 `.gitignore`）
 
 ---
 
@@ -80,70 +74,59 @@ w11_line_chatbot/
 
 ```bash
 # 1. 建立虛擬環境
-python -m venv venv
-# Windows:
-venv\Scripts\activate
-# macOS / Linux:
-# source venv/bin/activate
+python3 -m venv .venv
+source .venv/bin/activate   # Windows: .venv\Scripts\activate
 
 # 2. 安裝套件
 pip install -r requirements.txt
 
 # 3. 設定環境變數
-# Windows:
-copy .env_example .env
-# macOS / Linux:
-# cp .env_example .env
-# 編輯 .env，填入 LINE_CHANNEL_ACCESS_TOKEN、LINE_CHANNEL_SECRET、GEMINI_API_KEY
+cp .env.example .env
+# 編輯 .env，填入三個 token
 
-# 4. 啟動 FastAPI（data/bot.db 會自動建立）
-uvicorn app:app --reload --port 8000
+# 4. 啟動 FastAPI
+uvicorn app:app --reload
 
 # 5. 另開終端機啟動 ngrok
 ngrok http 8000
-# 複製 https 網址，填入 LINE Developers Console 的 Webhook URL（路徑加上 /webhook）
-# 格式：https://xxxx.ngrok-free.app/webhook
+# 複製 https 網址，填入 LINE Developers Console 的 Webhook URL（加上 /callback）
 # 點「Verify」確認連線正常後，掃 QR Code 加好友開始測試
 ```
-
-### 支援的指令
-
-| 指令 | 說明 |
-| --- | --- |
-| `/stock <代碼>` | 查詢即時股價（台股：`2330`，美股：`AAPL`） |
-| `/watch list` | 一鍵查詢追蹤清單所有股票 |
-| `/watch add <代碼>` | 新增股票至追蹤清單（上限 10 支） |
-| `/watch remove <代碼>` | 從追蹤清單移除股票 |
-| `/analyze <代碼>` | AI 分析近 30 日走勢（含均線、成交量） |
-| `/clear` | 清除 AI 對話記憶 |
-| `/help` | 顯示所有指令說明 |
-| 直接輸入文字 | 與 AI（股小智）進行日常對話 |
 
 ---
 
 ## 心得報告
 
-**姓名**：
-**學號**：
+**姓名**：黃柏豪
+**學號**：D1249756
 
 **Q1. 你在 `/linebot-implement` Skill 的「注意事項」寫了哪些規則？為什麼這樣寫？**
 
-> （在此填寫）
+> **注意事項**：
+> * API Key 務必從 .env 讀取，不要寫死在程式碼
+> * 使用 line-bot-sdk-python v3（Async API）
+> * 回覆使用 reply_message，不要用 push_message
+> * 若回應超過 5000 字元，自動截斷
+> * 保持技術文件（PRD、README）更新，同步程式實作進度
+> * output_schema 可選（v3 不强制 require_input）
 
 ---
 
 **Q2. 你的 Skill 第一次執行後，AI 產出的程式直接能跑嗎？需要修改哪些地方？修改後有沒有更新 Skill？**
 
-> （在此填寫）
+> 可以直接跑，但是有些許錯誤，主要修改的地方是：在 LINE Bot 上提前說明可以使用的指令格式
 
 ---
 
 **Q3. 你遇到什麼問題是 AI 沒辦法自己解決、需要你介入處理的？**
 
-> （在此填寫）
+> 雖然 AI 可以幫我們自動生成大部分的程式碼以及範例，但是關於 LINE Bot、uvicorn、ngrok 之間的連線設定仍需我自己手動更新，像是每次重新啟動 ngrok 後需要到 LINE Developers Console 更新 Webhook URL，否則 LINE 不會知道要將訊息轉發到哪個位址。
 
 ---
 
 **Q4. 如果你要把這個 LINE Bot 讓朋友使用，你還需要做什麼？**
 
-> （在此填寫）
+> 1. 新增功能簡介清單與範例說明，讓朋友知道有什麼功能可用
+> 2. 增加對話功能，增加互動性，另一方面也是確保該 LINE Bot 有正常運作
+> 3. 讓朋友知道LINE Bot 的限制，例如股價有延遲，不要誤信為即時資訊
+> 4. 讓朋友新增 LINE Bot 作為官方帳號的好友
