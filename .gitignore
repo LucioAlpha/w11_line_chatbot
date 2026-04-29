@@ -5,3 +5,9 @@ __pycache__/
 docs/*.md
 .git
 .gitignore
+
+# SQLite 資料庫（包含使用者個資，不可 commit）
+data/
+*.db
+*.db-wal
+*.db-shm
